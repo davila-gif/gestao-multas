@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth/session";
+import { listPaymentsForUser, simulatePayment } from "@/lib/db/payments";
+export async function GET() { const session = await getSession(); if (!session) return NextResponse.json({ message: "Acesso não autorizado." }, { status: 401 }); return NextResponse.json({ payments: listPaymentsForUser(session.id) }); }
+export async function POST(request: Request) { const session = await getSession(); if (!session) return NextResponse.json({ message: "Acesso não autorizado." }, { status: 401 }); const body = await request.json().catch(() => null) as { fineId?: unknown; method?: unknown } | null; const fineId = Number(body?.fineId); const method = body?.method === "pix" ? "PIX (simulado)" : "Cartão (simulado)"; if (!Number.isInteger(fineId) || fineId < 1) return NextResponse.json({ message: "Multa inválida." }, { status: 400 }); const payment = simulatePayment(fineId, session.id, method); return payment ? NextResponse.json({ payment }, { status: 201 }) : NextResponse.json({ message: "Esta multa não está disponível para pagamento." }, { status: 400 }); }
